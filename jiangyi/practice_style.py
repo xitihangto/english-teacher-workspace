@@ -7,6 +7,9 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
+_EAST = re.compile('[\u2e80-\u2eff\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff'
+                   '\u2460-\u24ff\uff00-\uffef]')
+
 SONG, HEI, TNR = '宋体', '黑体', 'Times New Roman'
 INK = '104B90'      # 墨绿：标题
 BODY = 10.5
@@ -24,7 +27,9 @@ def set_run(run, size=BODY, bold=False, italic=False, color=None, hei=False):
     rF.set(qn('w:ascii'), TNR)
     rF.set(qn('w:hAnsi'), TNR)
     rF.set(qn('w:eastAsia'), HEI if hei else SONG)
-    rF.set(qn('w:hint'), 'eastAsia')
+    # 含中文（含全角标点、圈号）→ eastAsia；纯英文 → default，
+    # 否则英文里的 ‘’“” – — 会掉进宋体排成全角，看着像中文引号。
+    rF.set(qn('w:hint'), 'eastAsia' if _EAST.search(run.text) else 'default')
 
 
 def _p(doc, before, after, align=None):

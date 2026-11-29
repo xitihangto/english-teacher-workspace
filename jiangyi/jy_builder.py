@@ -13,12 +13,46 @@
 run 类型见 KINDS。颜色三位一体固定：
 红 C00000=正确答案 / 紫 7030A0=干扰项 / 绿 008040=解析 / 墨绿 104B90=标题与标签。
 """
+import re
+
 from docx import Document
 from docx.shared import Pt, Cm, Emu, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 
 SONG, HEI, TNR = '宋体', '黑体', 'Times New Roman'
+
+def _segments(text):
+    """按「东亚 / 拉丁」把一段文字切开，供逐段设 w:hint。
+
+    规则：ASCII 一律算拉丁；CJK 汉字、全角标点、圈号算东亚；
+    ‘ ’ “ ” – — … 这类「歧义宽度」字符跟随前一个字符的归属——
+    英文句子里它跟着字母走（拉丁，窄），中文句子里它跟着汉字走（东亚，全角）。
+    """
+    out, cur, cur_east = [], '', None
+    for ch in text:
+        if ord(ch) < 128:
+            is_east = False
+        elif _EAST.match(ch):
+            is_east = True
+        else:
+            is_east = cur_east if cur_east is not None else False
+        if cur_east is None or is_east == cur_east:
+            cur += ch
+            cur_east = is_east
+        else:
+            out.append((cur, cur_east))
+            cur, cur_east = ch, is_east
+    if cur:
+        out.append((cur, cur_east))
+    return out
+
+
+# 「东亚歧义宽度」字符：圈号、全角标点、全角空格、CJK 汉字。
+# 含这类字符的 run 要 hint=eastAsia（走宋体/黑体）；纯英文 run 要 hint=default（走 Times New Roman）。
+# 判错的后果很具体：英文原文里的 ‘ ’ “ ” – — 会按宋体排成全角，看着像中文引号。
+_EAST = re.compile('[\u2e80-\u2eff\u3000-\u303f\u3400-\u4dbf\u4e00-\u9fff'
+                   '\u2460-\u24ff\uff00-\uffef]')
 
 # kind: (color, bold, underline, size_pt)
 KINDS = {
@@ -72,17 +106,37 @@ class Book:
     # ---------- 底层 ----------
     def _run(self, p, text, kind):
         color, bold, underline, size = KINDS[kind]
-        r = p.add_run(text)
-        r.font.size = Pt(size)
-        r.bold = bold
-        r.underline = underline
-        r.font.color.rgb = RGBColor.from_string(color)
-        rF = r._element.get_or_add_rPr().get_or_add_rFonts()
-        rF.set(qn('w:ascii'), TNR)
-        rF.set(qn('w:hAnsi'), TNR)
-        rF.set(qn('w:eastAsia'), HEI if kind == 'title' else SONG)
-        rF.set(qn('w:hint'), 'eastAsia')
-        return r
+        # 一段里中英混排时逐段切 run：中文段 hint=eastAsia（走宋体），
+        # 英文段 hint=default（走 Times New Roman）。
+        # 不切的话，英文段落里只要夹一个中文注释（如「光谱」），
+        # 整段的 ‘’“” – — 都会按宋体排成全角，看着像中文引号。
+        first = None
+        for seg, is_east in _segments(text):
+            r = p.add_run(seg)
+            r.font.size = Pt(size)
+            r.bold = bold
+            r.underline = underline
+            r.font.color.rgb = RGBColor.from_string(color)
+            rF = r._element.get_or_add_rPr().get_or_add_rFonts()
+            rF.set(qn('w:ascii'), TNR)
+            rF.set(qn('w:hAnsi'), TNR)
+            rF.set(qn('w:eastAsia'), HEI if kind == 'title' else SONG)
+            rF.set(qn('w:hint'), 'eastAsia' if is_east else 'default')
+            if first is None:
+                first = r
+        if first is None:
+            r = p.add_run('')
+            r.font.size = Pt(size)
+            r.bold = bold
+            r.underline = underline
+            r.font.color.rgb = RGBColor.from_string(color)
+            rF = r._element.get_or_add_rPr().get_or_add_rFonts()
+            rF.set(qn('w:ascii'), TNR)
+            rF.set(qn('w:hAnsi'), TNR)
+            rF.set(qn('w:eastAsia'), HEI if kind == 'title' else SONG)
+            rF.set(qn('w:hint'), 'eastAsia')
+            first = r
+        return first
 
     def rich(self, parts, indent=False, align=None, before=None, after=None,
              line=1.15, kind='n'):
