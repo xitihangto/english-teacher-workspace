@@ -121,14 +121,19 @@ def median(vals):
 
 def main():
     if len(sys.argv) < 2:
-        print(__doc__.strip().splitlines()[2].strip())
+        print('用法: python3 wx_grab.py "<mp.weixin.qq.com 的文章 URL>" [输出目录]')
         return 2
     url = sys.argv[1]
     outdir = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else "wx_imgs")
     outdir.mkdir(parents=True, exist_ok=True)
 
     print("抓取文章…")
-    html = fetch_html(url)
+    try:
+        html = fetch_html(url)
+    except Exception as e:
+        print(f"抓取失败：{e}")
+        print("→ 链接可能已失效、被限流，或需要关注才能看。把图片直接发给用户，别在请求上反复重试。")
+        return 2
     print("标题:", title_of(html))
 
     urls = image_urls(html)
