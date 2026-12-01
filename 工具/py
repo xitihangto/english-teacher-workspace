@@ -26,6 +26,8 @@ MIRROR_TENCENT="https://mirrors.cloud.tencent.com/pypi/simple"
 # pymupdf 锁 1.24.14：新版 2.x 会把 onnxruntime / numpy / networkx 当硬依赖拖进来，
 # 体积从 81MB 涨到 284MB，而合并 / 转图 / 抽图三个 API 在 1.24 上完全一样。
 DEPS=(python-docx "pymupdf==1.24.14")
+# 同一批包的不锁版本写法：镜像没同步到锁定的版本时用它兜底，能用就行
+DEPS_UNPINNED=(python-docx pymupdf)
 
 probe() { "$PY" -c "import docx, pymupdf" >/dev/null 2>&1; }
 
@@ -62,7 +64,12 @@ if [ ! -x "$PY" ] || ! probe; then
     echo "[py] 试用 ${cand}（Python ${ver}）" >&2
     rm -rf "$VENV"
     if ! "$cand" -m venv "$VENV" >/dev/null 2>&1; then
-      echo "[py] 这个解释器建不了 venv，换下一个" >&2
+      # Debian/Ubuntu 把 venv 拆成单独包，缺了就没有 ensurepip
+      if ! "$cand" -c "import venv" >/dev/null 2>&1; then
+        echo "[py] 这个解释器缺 venv 模块（Linux 上常是没装 python3-venv），换下一个" >&2
+      else
+        echo "[py] 这个解释器建不了 venv，换下一个" >&2
+      fi
       continue
     fi
     installed=0
@@ -73,11 +80,19 @@ if [ ! -x "$PY" ] || ! probe; then
         installed=1
         break
       fi
+      # 钉死的版本镜像上没同步（国内镜像常有这个情况）→ 退到任意可用版本，能用就行
+      if "$PY" -m pip install -q --disable-pip-version-check --timeout 10 --retries 1 \
+           --only-binary=:all: -i "$m" "${DEPS_UNPINNED[@]}" >&2; then
+        echo "[py] $m 上没有锁定的版本，已装任意可用版本" >&2
+        installed=1
+        break
+      fi
       echo "[py] 源不通，换下一个：$m" >&2
     done
     if [ "$installed" -eq 1 ] && probe; then
       ok=1
-      echo "[py] 已用 ${cand} 建好环境" >&2
+      # 提示里不带路径：仓库里是 工具/py，技能包里是 scripts/py，写死哪一个都会误导
+      echo "[py] 已用 ${cand} 建好环境。建议接着跑一次 warmup.py 把可选依赖一起装齐（通常就一条命令）" >&2
       break
     fi
     echo "[py] ${cand} 装不上依赖（多半是这版 Python 还没有预编译包），换下一个" >&2

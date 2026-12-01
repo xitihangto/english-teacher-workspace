@@ -1,0 +1,33 @@
+{
+  "_说明": "技能运行时依赖清单。build/export_skill.py 导出时随包带出，scripts/warmup.py 按这份清单预热。改这里 = 改预热行为。",
+  "_版本策略": "只钉会在主版本升级时改 API 的包（pymupdf）。其余留空，装最新可用版——Docker 时代的镜像经常只同步了近期版本，钉死某个旧版反而装不上。",
+
+  "python": {
+    "required": ["python-docx", "pymupdf==1.24.14"],
+    "optional": ["lxml", "pillow"]
+  },
+
+  "node": {
+    "required": [],
+    "_说明": "M 系列 / 抖音图文用的 xhs_grab.mjs 只用 Node 22 内置的 fetch 与 WebSocket，不需要 npm 包。"
+  },
+
+  "external": {
+    "chromium": {
+      "_说明": "H 系列（小红书截包）唯一依赖；O 系列要 JS 渲染的页面也用它。只探测，不代装。",
+      "probe": [
+        "playwright-cache",
+        "chrome",
+        "chromium",
+        "chromium-browser",
+        "microsoft-edge",
+        "brave-browser",
+        "chrome-headless-shell"
+      ]
+    },
+    "soffice": {
+      "_说明": "Word 转 PDF 才需要，806 MB。只探测、只提示，不许代装。",
+      "probe": ["soffice", "libreoffice"]
+    }
+  }
+}
