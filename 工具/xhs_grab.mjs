@@ -1,10 +1,21 @@
 // 只抓 JSON 接口响应，找 doc_id / download_url
+// 用法: node xhs_grab.mjs "<预览页或笔记页 URL>" [WAIT_MS] [--verbose]
+//   预览页（URL 带 doc_id）：命中 download_url / preview_pdf_url 即返回
+//   笔记页（/explore/）：命中 web_related_file（内含 doc_id）即返回
 const PORT = 9333;
 const TARGET = process.argv[2];
-const WAIT = Number(process.argv[3] || 10000);
+// 笔记页要先等 widget 接口（还要页面渲染），比预览页慢；不传第三个参数时按 URL 类型给默认值
+const IS_NOTE = /\/(explore|discovery\/item)\//.test(TARGET || '');
+const WAIT = Number(process.argv[3] || (IS_NOTE ? 12000 : 6000));
+const VERBOSE = process.argv.includes('--verbose');
+const t0 = Date.now();
+const mark = (tag) => { if (VERBOSE) console.error(`[${((Date.now() - t0) / 1000).toFixed(2)}s] ${tag}`); };
 
-const r = await fetch(`http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(TARGET)}`, { method: 'PUT' });
+// 先开空白页：Network.enable 之后再导航，页面只加载一次
+const r = await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: 'PUT' });
 const tab = await r.json();
+mark('open_tab');
+
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
 let id = 0;
 const pending = new Map();
@@ -25,16 +36,38 @@ await new Promise((res) => ws.addEventListener('open', res));
 await send('Network.enable');
 await send('Page.enable');
 await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' });
-await send('Page.navigate', { url: TARGET });
-await new Promise((r) => setTimeout(r, WAIT));
+mark('cdp_ready');
 
+await send('Page.navigate', { url: TARGET });
+mark('navigate');
+
+// 边收边查：命中目标接口立即返回，不睡满 WAIT
+const deadline = Date.now() + WAIT;
 const out = [];
-for (const q of reqs) {
-  let b = null;
-  try { b = await send('Network.getResponseBody', { requestId: q.rid }); } catch (e) { }
-  if (!b || !b.body) continue;
-  const body = b.body;
-  if (/doc_id|download_url|preview_pdf_url|\.docx/.test(body)) out.push({ url: q.url, body: body.slice(0, 6000) });
+const done = new Set();
+// 判据分级：预览页要 download_url / preview_pdf_url；笔记页要 web_related_file
+const HIT = /"download_url"\s*:|"preview_pdf_url"\s*:|web_related_file/;
+while (Date.now() < deadline) {
+  await new Promise((res) => setTimeout(res, 400));
+  for (const q of reqs) {
+    if (done.has(q.rid)) continue;
+    let b = null;
+    try { b = await send('Network.getResponseBody', { requestId: q.rid }); } catch (e) { }
+    if (!b || !b.body) continue;
+    done.add(q.rid);
+    if (HIT.test(b.body)) {
+      out.push({ url: q.url, body: b.body.slice(0, 6000) });
+      mark('hit_api');
+    }
+  }
+  if (out.length) break;
 }
-console.log(JSON.stringify({ apiCount: reqs.length, hits: out.length, out }, null, 1));
+mark('done');
+
+console.log(JSON.stringify({
+  elapsed: +((Date.now() - t0) / 1000).toFixed(2),
+  apiCount: reqs.length,
+  hits: out.length,
+  out,
+}, null, 1));
 ws.close();
