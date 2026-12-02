@@ -67,7 +67,8 @@ def check(path, kind=None):
             problems.append('没有红字（原文需改处）')
         if '1F4E79' not in xml.upper():
             problems.append('没有蓝色编号〔〕')
-        for t in ('一、作文要求', '二、学生作文', '三、修改意见', '四、终稿', '五、参考翻译'):
+        # 五、参考翻译 已按用户要求去掉，升格版直接接在标准版后面（2026-12-02）
+        for t in ('一、作文要求', '二、学生作文', '三、修改意见', '四、终稿'):
             if t not in xml:
                 problems.append(f'缺章节：{t}')
 
