@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """导出技能包：<用户文档目录>/技能包-<仓库名>-<YYYYMMDD>.zip。
+【2026-12-03 停用】用户决定不再导出技能包，一切以仓库在线版为准。本脚本停止维护，仅留档备查。
 
     python3 build/export_skill.py v1.22            # 全量生成 + 打包
     python3 build/export_skill.py --zip-only v1.22 # 只重新打包（改过包里文件后用）
