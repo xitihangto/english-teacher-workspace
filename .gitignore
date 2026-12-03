@@ -11,9 +11,7 @@
 
 # 一次性生成脚本：按某份卷写死、含整卷原文，不是通用能力，用完即废。
 # 通用渲染层 jiangyi/jy_builder.py、jiangyi/practice_style.py 仍入库。
-# 长期维护脚本：把仓库 SKILL.md 导出成技能包那份，不随 build/ 一起忽略
 /build/*.py
-!/build/export_skill.py
 /jiangyi/build_*.py
 
 # Python 缓存
