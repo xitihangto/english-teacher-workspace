@@ -152,7 +152,6 @@ description: 高三英语文档生产线。发考卷+答案出备课讲义、发
 | `工具/py` | **依赖执行器**：自建 `.venv`、国内镜像装依赖、坏了自愈。所有 Python 都经它跑 |
 | `工具/warmup.py` | 装完技能跑一次：装依赖、探 Node / 浏览器 / LibreOffice、写依赖记录 |
 | `工具/check.py` | 成品体检：rFonts 四槽、字体、结构计数 |
-| `工具/check_pair.py` | 批改稿「学生作文」原文与转录文件逐字比对，抓编号串篇 |
 | `工具/pdf_tools.py` | PDF 合并 / 逐页转 PNG / 抽内嵌图 / docx→pdf（需 LibreOffice） |
 | `工具/fonts.conf` | 转 PDF 时的字体兜底配置，**必须与 `pdf_tools.py` 同目录** |
 | `工具/LibreOffice-中文字体.command` | 双击带同一份配置启动 LibreOffice 图形界面（可选） |
