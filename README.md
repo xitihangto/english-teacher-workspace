@@ -87,21 +87,25 @@ LibreOffice 那 806 MB 一律不代装，只给国内镜像地址。
 
 ---
 
-## 打包与安装技能包
+## 安装与运行
 
-**不需要任何外部提示词文件**：判据写在 `AGENTS.md` 文末《两个自服务动作》。
+**2026-12-03 起不再导出技能包，一切以在线仓库为唯一版本。** 要用就 clone 这个仓库；
+要哪个时点的版本，`git checkout <tag>`。
 
-- **打包**：把仓库名（或链接）丢给任意 agent，说一句「打包成技能包」——甚至不用说，它读到 `AGENTS.md` 就知道。
-  它会现场探测 tag 与未提交改动，只装规则 / 模板 / 脚本 / 硬知识 / 硬规矩五类，产出
-  `<用户文档目录>/技能包-<仓库名>-<日期>.zip`——用户文档目录按平台取（macOS `~/Documents`、
-  Windows `%USERPROFILE%\Documents`、Linux `$XDG_DOCUMENTS_DIR`），打完 zip 不留中间目录。
-  **技能包不进 `生成物/`**——那是给 Word 成品的，技能包是仓库自述。
-- **安装**：把 zip 直接丢进对话，说「安装」——或者什么都不说也行，agent 认得出根目录的 `SKILL.md` + frontmatter，
-  会装到 `~/.workbuddy-ai/skills/<name>/` 并回一句触发词。
+**运行环境**：macOS 或 Linux（脚本是 bash，Windows 需 WSL）、Python 3.x 任意版本、Node 22+（只有「一条链接取卷」那条路要用）、
+LibreOffice（只有 Word 转 PDF 要用，不装也能交付 docx）。
 
-包里必带「首次安装」一节（探测 `python-docx` / `pymupdf` / `soffice` / node / chromium，缺什么补什么；
-LibreOffice 只提示不代装），否则换台机器第一步就卡住。
+**装好先跑一条命令，把依赖一次装齐：**
 
+```bash
+./工具/py 工具/warmup.py
+```
+
+它会自建 `.venv`、装齐 Python 依赖、探测 Node / 无头浏览器 / LibreOffice，最后打一行摘要。
+镜像按 清华 → 阿里 → 腾讯 → 官方 逐个试，国内网络不用额外配。**不跑也能用**：第一次跑 `./工具/py ...` 时现装（约 10 秒），
+之后一直复用。不碰系统 Python，不用 sudo，不改全局 `pip.conf`。
+
+卸载就是删掉这个目录（连带 `.venv`），不会留下任何东西。
 
 ---
 
