@@ -111,13 +111,13 @@ LibreOffice（只有 Word 转 PDF 要用，不装也能交付 docx）。
 
 ## 版本
 
-当前 `v1.33`。**改规则和升版是两件事**：口令只改本地文件，用户说升版才打 tag 推送。
+当前 `v1.34`。**改规则和升版是两件事**：口令只改本地文件，用户说升版才打 tag 推送。
 
 每个版本对应一个 GitHub Release，源码 zip 不需要登录就能下：
 
 ```bash
 # 固定版本
-curl -LO https://github.com/xitihangto/english-teacher-workspace/archive/refs/tags/v1.33.zip
+curl -LO https://github.com/xitihangto/english-teacher-workspace/archive/refs/tags/v1.34.zip
 # 永远最新
 curl -LO https://github.com/xitihangto/english-teacher-workspace/archive/refs/heads/main.zip
 ```
