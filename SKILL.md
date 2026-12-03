@@ -129,11 +129,7 @@ description: 高三英语文档生产线。发考卷+答案出备课讲义、发
 - **表格固定布局**：`tblW type=dxa` + `tblLayout fixed` + 重写 `tblGrid` 的 `gridCol`，三件套缺一不可。
   1 cm = 567 twips = 360000 EMU。
 
-渲染层已封装好，直接用，别重写：
-
-- `jiangyi/jy_builder.py` —— 讲义渲染层 `Book` 类
-  （`title / h1 / h2 / pt / quick / dir / p / green / label / blank / rich / save`）
-- `jiangyi/practice_style.py` —— 练习版版式层（`para()` 自动识别标题层级、`fix_layout()` 固定表宽）
+渲染层已封装好，直接用，别重写：`jy_builder.py` 的 `Book` 类（`title / h1 / h2 / pt / quick / dir / p / green / label / blank / rich / save`）、`practice_style.py` 的 `para()` 与 `fix_layout()`。
 
 ## 交付前体检（只跑一次）
 
@@ -154,14 +150,16 @@ description: 高三英语文档生产线。发考卷+答案出备课讲义、发
 | 脚本 | 干什么 |
 |---|---|
 | `工具/py` | **依赖执行器**：自建 `.venv`、国内镜像装依赖、坏了自愈。所有 Python 都经它跑 |
+| `工具/warmup.py` | 装完技能跑一次：装依赖、探 Node / 浏览器 / LibreOffice、写依赖记录 |
 | `工具/check.py` | 成品体检：rFonts 四槽、字体、结构计数 |
+| `工具/check_pair.py` | 批改稿「学生作文」原文与转录文件逐字比对，抓编号串篇 |
 | `工具/pdf_tools.py` | PDF 合并 / 逐页转 PNG / 抽内嵌图 / docx→pdf（需 LibreOffice） |
 | `工具/fonts.conf` | 转 PDF 时的字体兜底配置，**必须与 `pdf_tools.py` 同目录** |
 | `工具/LibreOffice-中文字体.command` | 双击带同一份配置启动 LibreOffice 图形界面（可选） |
 | `工具/strip_watermark.py` | 去页眉页脚水印（正文插图不动，页码保留） |
+| `工具/wx_grab.py` | 公众号文章取图：按正文顺序抓图并打印尺寸表 |
 | `工具/xhs_grab.mjs` | 小红书分享页截包取 `doc_id`（无头浏览器，需 Node + Playwright） |
-| `jiangyi/jy_builder.py` | 讲义渲染层 |
-| `jiangyi/practice_style.py` | 练习版版式层 |
+| `jiangyi/` | 渲染层：`jy_builder.py`（讲义 `Book` 类）、`practice_style.py`（练习版版式） |
 
 运行环境：**macOS 或 Linux**（脚本是 bash，Windows 需 WSL）、**Python 3.x 任意版本**、Node 22+、可选 LibreOffice；
 Linux 另需中文字体（`fonts-noto-cjk`），否则转 PDF 中文空白。
